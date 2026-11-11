@@ -17,14 +17,35 @@ func (app *application) healthcheck(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *application) getCreateBooksHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodGet {
-		fmt.Fprintln(w, "Display a list of the book on the reading list")
+if r.Method == http.MethodGet {
+	books := []data.Book{
+		{
+			ID:        1,
+			CreatedAt: time.Now(),
+			Title:     "The Darkening of Tristram",
+			Published: 1998,
+			Pages:     300,
+			Genres:    []string{"Fiction", "Thriller"},
+			Rating:    4.5,
+			Version:   1,
+		},
+		{
+			ID:        2,
+			CreatedAt: time.Now(),
+			Title:     "The Legacy of Deckard Cain",
+			Published: 2007,
+			Pages:     432,
+			Genres:    []string{"Fiction", "Adventure"},
+			Rating:    4.9,
+			Version:   1,
+		},
 	}
 
-	if r.Method == http.MethodPost {
-		fmt.Fprintln(w, "Added a new book to the reading list")
+		if err := app.writeJSON(w, http.StatusOK, books); err != nil {
+			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			return
+		}
 	}
-}
 
 func (app *application) getUpdateDeleteBooksHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
@@ -45,7 +66,21 @@ func (app *application) getBook(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 	}
-	fmt.Fprintf(w, "Display the details of book with ID: %d", idInt)
+	book := data.Book{
+		ID:        idInt,
+		CreatedAt: time.Now(),
+		Title:     "Echoes in the Darkness",
+		Published: 2019,
+		Pages:     300,
+		Genres:    []string{"Fiction", "Thriller"},
+		Rating:    4.5,
+		Version:   1,
+	}
+
+	if err := app.writeJSON(w, http.StatusOK, book); err != nil {
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
 }
 
 func (app *application) updateBook(w http.ResponseWriter, r *http.Request) {
