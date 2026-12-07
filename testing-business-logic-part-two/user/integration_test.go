@@ -52,3 +52,30 @@ func TestHandler(t *testing.T) {
 	}
 
 }
+
+func BenchmarkHandler(b *testing.B) {
+	users = []User{
+		User{
+			ID:       1,
+			Username: "adent",
+		},
+		User{
+			ID:       2,
+			Username: "tmacmillan",
+		},
+	}
+
+	req, err := http.NewRequest(http.MethodGet, "/users", nil)
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		rw := mockResponseWriter{}
+		if err != nil {
+			b.Fatal(err)
+		}
+		Handler(&rw, req)
+	}
+
+}
