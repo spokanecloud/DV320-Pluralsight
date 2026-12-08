@@ -3,23 +3,11 @@ package user
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
-
-type mockResponseWriter struct {
-	bytes.Buffer
-}
-
-func (mrw mockResponseWriter) WriteHeader(status int) {}
-
-func (mrw mockResponseWriter) Header() http.Header {
-	return http.Header{}
-}
-
-func (mrw mockResponseWriter) getData() []byte {
-	return mrw.Bytes()
-}
 
 func TestHandler(t *testing.T) {
 	users = []User{
@@ -33,19 +21,20 @@ func TestHandler(t *testing.T) {
 		},
 	}
 
-	req, err := http.NewRequest(http.MethodGet, "/users", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rw := mockResponseWriter{}
+	req := httptest.NewRequest(http.MethodGet, "/users", nil)
+	rec := httptest.NewRecorder()
 	expect, err := json.Marshal(users)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	Handler(&rw, req)
+	Handler(rec, req)
 
-	got := rw.getData()
+	res := rec.Result()
+	got, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if !bytes.Equal(expect, got) {
 		t.Fail()
@@ -53,7 +42,7 @@ func TestHandler(t *testing.T) {
 
 }
 
-func BenchmarkHandler(b *testing.B) {
+func TestHandler_server(t *testing.T) {
 	users = []User{
 		User{
 			ID:       1,
@@ -65,17 +54,25 @@ func BenchmarkHandler(b *testing.B) {
 		},
 	}
 
-	req, err := http.NewRequest(http.MethodGet, "/users", nil)
+	expect, err := json.Marshal(users)
 	if err != nil {
-		b.Fatal(err)
+		t.Fatal(err)
 	}
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		rw := mockResponseWriter{}
-		if err != nil {
-			b.Fatal(err)
-		}
-		Handler(&rw, req)
+
+	s := httptest.NewServer(http.HandlerFunc(Handler))
+	c := s.Client()
+	res, err := c.Get(s.URL + "/users")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(expect, got) {
+		t.Fail()
 	}
 
 }
