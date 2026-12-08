@@ -41,3 +41,38 @@ func TestHandler(t *testing.T) {
 	}
 
 }
+
+func TestHandler_server(t *testing.T) {
+	users = []User{
+		User{
+			ID:       1,
+			Username: "adent",
+		},
+		User{
+			ID:       2,
+			Username: "tmacmillan",
+		},
+	}
+
+	expect, err := json.Marshal(users)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := httptest.NewServer(http.HandlerFunc(Handler))
+	c := s.Client()
+	res, err := c.Get(s.URL + "/users")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(expect, got) {
+		t.Fail()
+	}
+
+}
